@@ -1,0 +1,48 @@
+import { useState } from 'react'
+import { useNavigate, Navigate } from 'react-router-dom'
+import { useAuth, arErr } from '../lib/auth'
+import { configured } from '../lib/supabase'
+
+export default function Auth() {
+  const { user, signIn, signUp, resetPassword } = useAuth()
+  const nav = useNavigate()
+  const [mode, setMode] = useState('login')
+  const [f, setF] = useState({ email: '', password: '', name: '', phone: '' })
+  const [busy, setBusy] = useState(false)
+  const [msg, setMsg] = useState({ t: '', ok: false })
+  const set = k => e => setF({ ...f, [k]: e.target.value })
+  if (user) return <Navigate to="/account" replace />
+  if (!configured) return <main className="wrap"><div className="notice">لم يتم ضبط الاتصال بـ Supabase.</div></main>
+
+  async function submit(e) {
+    e.preventDefault(); setMsg({ t: '', ok: false })
+    if (mode !== 'login' && mode !== 'reset' && f.password.length < 8) return setMsg({ t: 'كلمة المرور 8 أحرف على الأقل', ok: false })
+    setBusy(true)
+    let r
+    if (mode === 'login') { r = await signIn(f.email, f.password); if (!r.error) nav('/account') }
+    else if (mode === 'register') {
+      if (!f.name.trim()) { setBusy(false); return setMsg({ t: 'اكتب اسمك', ok: false }) }
+      r = await signUp(f.email, f.password, f.name, f.phone)
+      if (!r.error) { if (r.data.session) nav('/account'); else setMsg({ t: 'تم إنشاء الحساب. افتح بريدك وفعّل الحساب ثم سجّل الدخول.', ok: true }) }
+    } else { r = await resetPassword(f.email); if (!r.error) setMsg({ t: 'أرسلنا رابط استعادة كلمة المرور إلى بريدك.', ok: true }) }
+    if (r && r.error) setMsg({ t: arErr(r.error), ok: false })
+    setBusy(false)
+  }
+  const titles = { login: 'تسجيل الدخول', register: 'إنشاء حساب', reset: 'استعادة كلمة المرور' }
+  return (
+    <main className="wrap"><form className="auth-box" onSubmit={submit}>
+      <h1>{titles[mode]}</h1>
+      {mode === 'register' && <><label>الاسم<input value={f.name} onChange={set('name')} autoComplete="name" maxLength={80} /></label>
+        <label>الهاتف (اختياري)<input value={f.phone} onChange={set('phone')} autoComplete="tel" dir="ltr" maxLength={30} /></label></>}
+      <label>البريد الإلكتروني<input type="email" required value={f.email} onChange={set('email')} autoComplete="email" dir="ltr" /></label>
+      {mode !== 'reset' && <label>كلمة المرور<input type="password" required value={f.password} onChange={set('password')} autoComplete={mode === 'login' ? 'current-password' : 'new-password'} dir="ltr" /></label>}
+      {msg.t && <div className={'auth-msg ' + (msg.ok ? 'ok' : 'bad')} role="alert">{msg.t}</div>}
+      <button className="btn" disabled={busy}>{busy ? 'جارٍ التنفيذ...' : titles[mode]}</button>
+      <div className="auth-links">
+        {mode !== 'login' && <button type="button" onClick={() => setMode('login')}>لدي حساب</button>}
+        {mode !== 'register' && <button type="button" onClick={() => setMode('register')}>حساب جديد</button>}
+        {mode === 'login' && <button type="button" onClick={() => setMode('reset')}>نسيت كلمة المرور؟</button>}
+      </div>
+    </form></main>
+  )
+}
