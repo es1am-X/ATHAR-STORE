@@ -53,6 +53,7 @@ export function AuthProvider({ children }) {
     return r
   }
   const signOut = () => supabase.auth.signOut()
+  const resend = email => supabase.auth.resend({ type: 'signup', email: email.trim() })
   const resetPassword = email => supabase.auth.resetPasswordForEmail(email.trim(), { redirectTo: window.location.origin + '/account' })
   const updateProfile = async patch => {
     const r = await supabase.from('profiles').update(patch).eq('id', session.user.id)
@@ -60,5 +61,5 @@ export function AuthProvider({ children }) {
     return r
   }
   const user = session ? session.user : null
-  return <Ctx.Provider value={{ user, profile, ready, signIn, signUp, signOut, resetPassword, updateProfile }}>{children}</Ctx.Provider>
+  return <Ctx.Provider value={{ user, profile, ready, signIn, signUp, signOut, resend, resetPassword, updateProfile }}>{children}</Ctx.Provider>
 }

@@ -14,7 +14,7 @@ export default function Account() {
   useEffect(() => { if (profile) setF({ full_name: profile.full_name || '', phone: profile.phone || '' }) }, [profile])
   useEffect(() => {
     if (!user) return
-    supabase.from('orders').select('id,order_number,status,total,created_at').order('created_at', { ascending: false }).limit(50)
+    supabase.from('orders').select('id,order_number,status,total,created_at,order_items(product_name,quantity,delivered_content)').order('created_at', { ascending: false }).limit(50)
       .then(({ data }) => setOrders(data || []))
   }, [user])
   if (!ready) return <main className="wrap"><div className="empty" style={{ margin: '28px 0' }}>جارٍ التحميل...</div></main>
@@ -39,7 +39,10 @@ export default function Account() {
           <button type="button" className="btn ghost" onClick={async () => { await signOut(); nav('/') }}>تسجيل الخروج</button>
         </form>
         <section className="auth-box"><h2>طلباتي</h2>
-          {orders.length ? orders.map(o => <div className="acct-order" key={o.id}><b>{o.order_number}</b><span>{ST[o.status] || o.status}</span><span>{Number(o.total).toFixed(2)}</span><small>{String(o.created_at).slice(0, 10)}</small></div>)
+          {orders.length ? orders.map(o => <div key={o.id} style={{ borderTop: '1px solid var(--line)', padding: '8px 0' }}>
+            <div className="acct-order" style={{ border: 0, padding: 0 }}><b>{o.order_number}</b><span>{ST[o.status] || o.status}</span><span>{Number(o.total).toFixed(2)}</span><small>{String(o.created_at).slice(0, 10)}</small></div>
+            {(o.order_items || []).map((it, i) => <div key={i} style={{ fontSize: 13, color: 'var(--muted)' }}>{it.product_name} × {it.quantity}{it.delivered_content && <pre className="deliv">{it.delivered_content}</pre>}</div>)}
+          </div>)
             : <div className="empty">لا توجد طلبات بعد.</div>}
         </section>
       </div>

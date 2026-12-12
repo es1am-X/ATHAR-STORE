@@ -10,6 +10,7 @@ import Product from './pages/Product'
 import Favorites from './pages/Favorites'
 import Auth from './pages/Auth'
 import Account from './pages/Account'
+import Checkout from './pages/Checkout'
 function ScrollTop() { const { pathname } = useLocation(); useEffect(() => window.scrollTo(0, 0), [pathname]); return null }
 export default function App() {
   return (<>
@@ -21,6 +22,7 @@ export default function App() {
       <Route path="/favs" element={<Favorites />} />
       <Route path="/login" element={<Auth />} />
       <Route path="/account" element={<Account />} />
+      <Route path="/checkout" element={<Checkout />} />
       <Route path="*" element={<main className="wrap"><div className="empty" style={{ margin: '28px 0' }}>الصفحة غير موجودة.</div></main>} />
     </Routes>
     <Footer /><CartDrawer /><SupportWidget />

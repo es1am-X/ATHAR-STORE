@@ -1,31 +1,39 @@
 import { useState } from 'react'
-import { useNavigate, Navigate } from 'react-router-dom'
+import { useNavigate, Navigate, useSearchParams } from 'react-router-dom'
 import { useAuth, arErr } from '../lib/auth'
 import { configured } from '../lib/supabase'
 
 export default function Auth() {
-  const { user, signIn, signUp, resetPassword } = useAuth()
+  const { user, signIn, signUp, resend, resetPassword } = useAuth()
   const nav = useNavigate()
+  const [q] = useSearchParams()
+  const raw = q.get('next') || ''
+  const next = raw.startsWith('/') && !raw.startsWith('//') ? raw : '/account'
   const [mode, setMode] = useState('login')
   const [f, setF] = useState({ email: '', password: '', name: '', phone: '' })
   const [busy, setBusy] = useState(false)
+  const [unconf, setUnconf] = useState(false)
   const [msg, setMsg] = useState({ t: '', ok: false })
   const set = k => e => setF({ ...f, [k]: e.target.value })
-  if (user) return <Navigate to="/account" replace />
+  if (user) return <Navigate to={next} replace />
   if (!configured) return <main className="wrap"><div className="notice">لم يتم ضبط الاتصال بـ Supabase.</div></main>
 
   async function submit(e) {
-    e.preventDefault(); setMsg({ t: '', ok: false })
+    e.preventDefault(); setMsg({ t: '', ok: false }); setUnconf(false)
     if (mode !== 'login' && mode !== 'reset' && f.password.length < 8) return setMsg({ t: 'كلمة المرور 8 أحرف على الأقل', ok: false })
     setBusy(true)
     let r
-    if (mode === 'login') { r = await signIn(f.email, f.password); if (!r.error) nav('/account') }
+    if (mode === 'login') { r = await signIn(f.email, f.password); if (!r.error) nav(next) }
     else if (mode === 'register') {
       if (!f.name.trim()) { setBusy(false); return setMsg({ t: 'اكتب اسمك', ok: false }) }
       r = await signUp(f.email, f.password, f.name, f.phone)
-      if (!r.error) { if (r.data.session) nav('/account'); else setMsg({ t: 'تم إنشاء الحساب. افتح بريدك وفعّل الحساب ثم سجّل الدخول.', ok: true }) }
+      if (!r.error) {
+        if (r.data.session) nav(next)
+        else if (r.data.user && r.data.user.identities && r.data.user.identities.length === 0) setMsg({ t: 'هذا البريد مسجل مسبقاً. سجّل الدخول أو استعد كلمة المرور.', ok: false })
+        else { setUnconf(true); setMsg({ t: 'تم إنشاء الحساب. افتح بريدك (وتفقد البريد المزعج Spam) وفعّل الحساب ثم سجّل الدخول.', ok: true }) }
+      }
     } else { r = await resetPassword(f.email); if (!r.error) setMsg({ t: 'أرسلنا رابط استعادة كلمة المرور إلى بريدك.', ok: true }) }
-    if (r && r.error) setMsg({ t: arErr(r.error), ok: false })
+    if (r && r.error) { setMsg({ t: arErr(r.error), ok: false }); if (/not confirmed/i.test(r.error.message || '')) setUnconf(true) }
     setBusy(false)
   }
   const titles = { login: 'تسجيل الدخول', register: 'إنشاء حساب', reset: 'استعادة كلمة المرور' }
@@ -37,6 +45,7 @@ export default function Auth() {
       <label>البريد الإلكتروني<input type="email" required value={f.email} onChange={set('email')} autoComplete="email" dir="ltr" /></label>
       {mode !== 'reset' && <label>كلمة المرور<input type="password" required value={f.password} onChange={set('password')} autoComplete={mode === 'login' ? 'current-password' : 'new-password'} dir="ltr" /></label>}
       {msg.t && <div className={'auth-msg ' + (msg.ok ? 'ok' : 'bad')} role="alert">{msg.t}</div>}
+      {unconf && <button type="button" className="btn ghost" disabled={busy} onClick={async () => { setBusy(true); const r = await resend(f.email); setMsg(r.error ? { t: arErr(r.error), ok: false } : { t: 'أعدنا إرسال رسالة التفعيل. تفقد البريد والبريد المزعج.', ok: true }); setBusy(false) }}>إعادة إرسال رسالة التفعيل</button>}
       <button className="btn" disabled={busy}>{busy ? 'جارٍ التنفيذ...' : titles[mode]}</button>
       <div className="auth-links">
         {mode !== 'login' && <button type="button" onClick={() => setMode('login')}>لدي حساب</button>}

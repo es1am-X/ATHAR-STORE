@@ -129,3 +129,11 @@ footer{padding:0;margin-top:48px}
 .auth-links{display:flex;gap:14px;flex-wrap:wrap;justify-content:center}.auth-links button{background:none;border:0;color:var(--brand);font-weight:700;font-family:inherit}
 .acct h1{margin:20px 0 0}.acct-grid{display:grid;gap:14px;grid-template-columns:repeat(auto-fit,minmax(280px,1fr))}.acct-grid .auth-box{max-width:none;margin:14px 0}
 .acct-mail{font-weight:700}.acct-order{display:flex;gap:10px;justify-content:space-between;border-top:1px solid var(--line);padding:8px 0;font-size:14px}.acct-order small{color:var(--muted)}
+
+/* ===== الأسئلة الشائعة ===== */
+.faq{display:flex;flex-direction:column;gap:8px}.faq details{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 14px}
+.faq summary{cursor:pointer;font-weight:700}.faq p{margin:8px 0 0;color:var(--muted)}
+
+/* ===== إتمام الطلب والتسليم ===== */
+.auth-box select{border:1px solid var(--line);background:var(--bg);color:var(--text);border-radius:10px;padding:10px 12px;font-family:inherit;font-size:15px}
+.deliv{margin:6px 0 4px;padding:8px 10px;background:rgba(46,125,79,.12);color:var(--text);border-radius:8px;white-space:pre-wrap;word-break:break-all;font-family:ui-monospace,monospace;direction:ltr;text-align:left}
