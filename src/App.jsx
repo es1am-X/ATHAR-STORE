@@ -11,7 +11,7 @@ import Favorites from './pages/Favorites'
 import Auth from './pages/Auth'
 import Account from './pages/Account'
 import Checkout from './pages/Checkout'
-function ScrollTop() { const { pathname } = useLocation(); useEffect(() => window.scrollTo(0, 0), [pathname]); return null }
+function ScrollTop() { const { pathname } = useLocation(); useEffect(() => { window.scrollTo(0, 0) }, [pathname]); return null }
 export default function App() {
   return (<>
     <ScrollTop /><Header />
