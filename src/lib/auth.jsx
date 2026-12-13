@@ -11,6 +11,7 @@ export const arErr = e => {
   if (/already registered/i.test(m)) return 'هذا البريد مسجل مسبقاً، سجّل الدخول'
   if (/not confirmed/i.test(m)) return 'فعّل بريدك أولاً من الرسالة التي وصلتك'
   if (/password/i.test(m)) return 'كلمة المرور ضعيفة (8 أحرف على الأقل)'
+  if (/captcha/i.test(m)) return 'فشل التحقق الأمني (Captcha)، أعد المحاولة'
   if (/rate|too many/i.test(m)) return 'محاولات كثيرة، انتظر قليلاً ثم أعد المحاولة'
   return 'تعذر إكمال العملية، حاول مرة أخرى'
 }
@@ -40,26 +41,27 @@ export function AuthProvider({ children }) {
     return () => sub.subscription.unsubscribe()
   }, [loadProfile])
 
-  const signIn = async (email, password) => {
-    const r = await supabase.auth.signInWithPassword({ email: email.trim(), password })
+  const signIn = async (email, password, captchaToken) => {
+    const r = await supabase.auth.signInWithPassword({ email: email.trim(), password, options: captchaToken ? { captchaToken } : undefined })
     if (r.error) return r
     const p = await loadProfile(r.data.user.id)
     if (p && p.blocked) { await supabase.auth.signOut(); return { error: { message: 'blocked' } } }
     return r
   }
-  const signUp = async (email, password, fullName, phone) => {
-    const r = await supabase.auth.signUp({ email: email.trim(), password, options: { data: { full_name: fullName.trim() } } })
+  const signUp = async (email, password, fullName, phone, captchaToken) => {
+    const r = await supabase.auth.signUp({ email: email.trim(), password, options: { data: { full_name: fullName.trim(), phone: (phone || '').trim() }, ...(captchaToken ? { captchaToken } : {}) } })
     if (!r.error && r.data.session && phone) await supabase.from('profiles').update({ phone: phone.trim() }).eq('id', r.data.user.id)
     return r
   }
   const signOut = () => supabase.auth.signOut()
   const resend = email => supabase.auth.resend({ type: 'signup', email: email.trim() })
-  const resetPassword = email => supabase.auth.resetPasswordForEmail(email.trim(), { redirectTo: window.location.origin + '/account' })
+  const resetPassword = (email, captchaToken) => supabase.auth.resetPasswordForEmail(email.trim(), { redirectTo: window.location.origin + '/account', ...(captchaToken ? { captchaToken } : {}) })
+  const refreshProfile = () => (session ? loadProfile(session.user.id) : null)
   const updateProfile = async patch => {
     const r = await supabase.from('profiles').update(patch).eq('id', session.user.id)
     if (!r.error) await loadProfile(session.user.id)
     return r
   }
   const user = session ? session.user : null
-  return <Ctx.Provider value={{ user, profile, ready, signIn, signUp, signOut, resend, resetPassword, updateProfile }}>{children}</Ctx.Provider>
+  return <Ctx.Provider value={{ user, profile, ready, signIn, signUp, signOut, resend, resetPassword, updateProfile, refreshProfile }}>{children}</Ctx.Provider>
 }
